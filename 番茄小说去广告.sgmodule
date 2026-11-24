@@ -7,73 +7,77 @@
 #!category=zky-modified
 
 [Rule]
+# 2026-11-25 同策略的拦截规则收进下面的 [Ruleset 番茄小说去广告]：iOS 上模块里的每条规则都是单独一条顶层规则，
+# 每个请求都要逐条比对；放进规则集后 DOMAIN / DOMAIN-SUFFIX 编成索引，只查一次。新增拦截域名写到规则集里。
+RULE-SET,番茄小说去广告,REJECT-DROP,pre-matching,extended-matching,no-resolve
 # 放行：frontier 是字节长连接（推送、实时消息），不是广告，拦了只会让 App 反复重连
 DOMAIN,frontier100-toutiao-lf.fqnovel.com,DIRECT,extended-matching
 
+[Ruleset 番茄小说去广告]
 # 广告
 # 广告接口除 ads3/ads5-normal 外还有 -hl、-lf、-lq、-hj 等分区节点，只拦主节点时 App 会换到这些节点，阅读页底部横幅照样出现
-DOMAIN-WILDCARD,ads*-normal*.zijieapi.com,REJECT-DROP,extended-matching,pre-matching
-DOMAIN,ad.zijieapi.com,REJECT-DROP,extended-matching,pre-matching
-DOMAIN,vas.snssdk.com,REJECT-DROP,extended-matching,pre-matching
+DOMAIN-WILDCARD,ads*-normal*.zijieapi.com
+DOMAIN,ad.zijieapi.com
+DOMAIN,vas.snssdk.com
 # 阅读页底部横幅（电商广告，服务端下发）；只拦实际出现的节点，ecombdapi.com / ecombdimg.com 整个后缀会坏抖音电商页
-DOMAIN,isaas3-normal-lf.ecombdapi.com,REJECT-DROP,extended-matching,pre-matching
+DOMAIN,isaas3-normal-lf.ecombdapi.com
 # 广告素材图片（横幅里的配图、封面）
-DOMAIN-WILDCARD,p*-ad-sign.byteimg.com,REJECT-DROP,extended-matching,pre-matching
+DOMAIN-WILDCARD,p*-ad-sign.byteimg.com
 # 穿山甲 / GroMore 广告 SDK（pangolin-sdk-toutiao.com、-b.com、1~4.com 等）
-DOMAIN-KEYWORD,pangolin-sdk-toutiao,REJECT-DROP,extended-matching,pre-matching
-DOMAIN,pangolin.snssdk.com,REJECT-DROP,extended-matching,pre-matching
-DOMAIN-SUFFIX,pangle.cn,REJECT-DROP,extended-matching,pre-matching
-DOMAIN-SUFFIX,pangle.io,REJECT-DROP,extended-matching,pre-matching
-DOMAIN,zlink.ugsdk.cn,REJECT-DROP,extended-matching,pre-matching
+DOMAIN-KEYWORD,pangolin-sdk-toutiao
+DOMAIN,pangolin.snssdk.com
+DOMAIN-SUFFIX,pangle.cn
+DOMAIN-SUFFIX,pangle.io
+DOMAIN,zlink.ugsdk.cn
 # 阅读页正文里插的短剧视频卡片（视频流）；卡片标题和「播放全集」由阅读接口下发，只拦域名会留个空框
 # 节点有 v5-ex-reading-video、v13-reading-video 等不同写法，通配要同时覆盖带不带 -ex
 # 同在 fqnovelvod.com 下的 v*-fq-tts 是听书音频，不要整个后缀拦
-DOMAIN-WILDCARD,v*-reading-video.fqnovelvod.com,REJECT-DROP,extended-matching,pre-matching
+DOMAIN-WILDCARD,v*-reading-video.fqnovelvod.com
 
 # 日志、埋点、监控、AB 实验
-DOMAIN,log3-applog.fqnovel.com,REJECT-DROP,extended-matching,pre-matching
-DOMAIN,log5-applog.fqnovel.com,REJECT-DROP,extended-matching,pre-matching
-DOMAIN,log0-applog-lf.fqnovel.com,REJECT-DROP,extended-matching,pre-matching
-DOMAIN,rtlog3-applog.fqnovel.com,REJECT-DROP,extended-matching,pre-matching
-DOMAIN,rtlog5-applog.fqnovel.com,REJECT-DROP,extended-matching,pre-matching
-DOMAIN,rtlog5-applog-lf.fqnovel.com,REJECT-DROP,extended-matching,pre-matching
-DOMAIN,mon3-misc.fqnovel.com,REJECT-DROP,extended-matching,pre-matching
-DOMAIN,mon11-misc.fqnovel.com,REJECT-DROP,extended-matching,pre-matching
-DOMAIN,mon11-misc-lq.fqnovel.com,REJECT-DROP,extended-matching,pre-matching
-DOMAIN,mon11-misc-lf.fqnovel.com,REJECT-DROP,extended-matching,pre-matching
-DOMAIN,mon.toutiaocloud.com,REJECT-DROP,extended-matching,pre-matching
-DOMAIN,mon.toutiaocloud.net,REJECT-DROP,extended-matching,pre-matching
-DOMAIN,abtest3-misc.zijieapi.com,REJECT-DROP,extended-matching,pre-matching
+DOMAIN,log3-applog.fqnovel.com
+DOMAIN,log5-applog.fqnovel.com
+DOMAIN,log0-applog-lf.fqnovel.com
+DOMAIN,rtlog3-applog.fqnovel.com
+DOMAIN,rtlog5-applog.fqnovel.com
+DOMAIN,rtlog5-applog-lf.fqnovel.com
+DOMAIN,mon3-misc.fqnovel.com
+DOMAIN,mon11-misc.fqnovel.com
+DOMAIN,mon11-misc-lq.fqnovel.com
+DOMAIN,mon11-misc-lf.fqnovel.com
+DOMAIN,mon.toutiaocloud.com
+DOMAIN,mon.toutiaocloud.net
+DOMAIN,abtest3-misc.zijieapi.com
 
 # 直播、小游戏
-DOMAIN,webcast-open.douyin.com,REJECT-DROP,extended-matching,pre-matching
-DOMAIN,webcast5-open-lf.douyin.com,REJECT-DROP,extended-matching,pre-matching
+DOMAIN,webcast-open.douyin.com
+DOMAIN,webcast5-open-lf.douyin.com
 # 直播带货横幅：webcast3 是 webcast5 的兄弟节点，只拦 5 时会切到 3
-DOMAIN,webcast3-open-lf.douyin.com,REJECT-DROP,extended-matching,pre-matching
-DOMAIN,p3-webcast-sign.douyinpic.com,REJECT-DROP,extended-matching,pre-matching
-DOMAIN,p11-webcast-sign.douyinpic.com,REJECT-DROP,extended-matching,pre-matching
-DOMAIN,lf-webcast-gr-sourcecdn.bytegecko.com,REJECT-DROP,extended-matching,pre-matching
+DOMAIN,webcast3-open-lf.douyin.com
+DOMAIN,p3-webcast-sign.douyinpic.com
+DOMAIN,p11-webcast-sign.douyinpic.com
+DOMAIN,lf-webcast-gr-sourcecdn.bytegecko.com
 # n98 是 CDN 节点编号，会变，用通配
-DOMAIN-WILDCARD,n*-lf-webcast-cdn-tos-ncdn.bytegecko.com,REJECT-DROP,extended-matching,pre-matching
-DOMAIN,minigame3-normal.zijieapi.com,REJECT-DROP,extended-matching,pre-matching
-DOMAIN,minigame5-normal.zijieapi.com,REJECT-DROP,extended-matching,pre-matching
+DOMAIN-WILDCARD,n*-lf-webcast-cdn-tos-ncdn.bytegecko.com
+DOMAIN,minigame3-normal.zijieapi.com
+DOMAIN,minigame5-normal.zijieapi.com
 
 # 动态资源下发（Gecko 离线包、特效），福利页、活动页依赖这些资源
-DOMAIN,gecko3.zijieapi.com,REJECT-DROP,extended-matching,pre-matching
-DOMAIN,gecko5.zijieapi.com,REJECT-DROP,extended-matching,pre-matching
-DOMAIN,gecko5-gl2.zijieapi.com,REJECT-DROP,extended-matching,pre-matching
-DOMAIN,lf-normal-gr-sourcecdn.bytegecko.com,REJECT-DROP,extended-matching,pre-matching
-DOMAIN,effect.snssdk.com,REJECT-DROP,extended-matching,pre-matching
-DOMAIN,p3-developer.bytemaimg.com,REJECT-DROP,extended-matching,pre-matching
+DOMAIN,gecko3.zijieapi.com
+DOMAIN,gecko5.zijieapi.com
+DOMAIN,gecko5-gl2.zijieapi.com
+DOMAIN,lf-normal-gr-sourcecdn.bytegecko.com
+DOMAIN,effect.snssdk.com
+DOMAIN,p3-developer.bytemaimg.com
 
 # 其他字节 SDK（配置、安全风控、隐私合规、反馈等）
 # 如果登录、支付、验证码或反馈出现异常，先注释掉这一组排查
-DOMAIN,i.snssdk.com,REJECT-DROP,extended-matching,pre-matching
-DOMAIN,is.snssdk.com,REJECT-DROP,extended-matching,pre-matching
-DOMAIN,is-lq.snssdk.com,REJECT-DROP,extended-matching,pre-matching
-DOMAIN,security.snssdk.com,REJECT-DROP,extended-matching,pre-matching
-DOMAIN,mssdk.zijieapi.com,REJECT-DROP,extended-matching,pre-matching
-DOMAIN,timon.zijieapi.com,REJECT-DROP,extended-matching,pre-matching
-DOMAIN,vcs.zijieapi.com,REJECT-DROP,extended-matching,pre-matching
-DOMAIN,ma.zijieapi.com,REJECT-DROP,extended-matching,pre-matching
-DOMAIN,feedback-c.zijieapi.com,REJECT-DROP,extended-matching,pre-matching
+DOMAIN,i.snssdk.com
+DOMAIN,is.snssdk.com
+DOMAIN,is-lq.snssdk.com
+DOMAIN,security.snssdk.com
+DOMAIN,mssdk.zijieapi.com
+DOMAIN,timon.zijieapi.com
+DOMAIN,vcs.zijieapi.com
+DOMAIN,ma.zijieapi.com
+DOMAIN,feedback-c.zijieapi.com
