@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         斗鱼禁P2P + 精简
 // @namespace    https://github.com/DaqiGit/MyCode
-// @version      1.1.1
-// @description  禁止斗鱼网页播放器使用 P2P/PCDN（不再占用上传带宽），并隐藏广告、活动挂件、礼物特效等干扰元素
+// @version      1.2.0
+// @description  禁止斗鱼网页播放器使用 P2P/PCDN（不再占用上传带宽），默认切换最高画质，并隐藏广告、活动挂件、礼物特效等干扰元素
 // @match        *://*.douyu.com/*
 // @run-at       document-start
 // @grant        none
@@ -33,6 +33,8 @@
         HIDE_ROOM_DECOR: true,
         // 隐藏播放器下方的任务/礼物栏，空出来的高度让给视频
         HIDE_GIFT_BAR: true,
+        // 进入直播间后自动切换为最高画质（仅初始化切换一次，不干扰手动调整）
+        AUTO_MAX_QUALITY: true,
     };
 
     // ---------- 禁 P2P：改写 getH5Play 接口 ----------
@@ -172,5 +174,76 @@
         style.id = 'dy-simplify';
         style.textContent = `${hide.join(',\n')} { display: none !important; }\n${extraCss}`;
         (document.head || document.documentElement).appendChild(style);
+    }
+
+    // ---------- 默认最高画质 ----------
+
+    function trySelectMaxQuality() {
+        const rate = document.querySelector('#js-player-controlbar [class*="rate-"]');
+        if (!rate) return false;
+        const label = rate.querySelector('[class*="textLabel-"]');
+        if (!label || !label.textContent.trim()) return false;
+
+        rate.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
+        rate.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+        try {
+            const ul = rate.querySelector('input[value^="画质"] + ul')
+                || rate.querySelector('[class*="tipItem-"] > ul');
+            const items = ul ? Array.from(ul.querySelectorAll('li')) : [];
+            if (!items.length) return false;
+
+            // 画质列表从高到低排列，跳过钻粉/VIP/禁用项
+            const target = items.find(
+                li => !/钻粉|VIP/i.test(li.textContent) && !/disable/i.test(li.className)
+            ) || items[0];
+
+            const name = target.textContent.trim();
+            if (!target.className.includes('selected')) {
+                target.click();
+                console.info('[斗鱼禁P2P精简] 已切换最高画质:', name);
+            } else {
+                console.info('[斗鱼禁P2P精简] 当前已是最高画质:', name);
+            }
+            return true;
+        } finally {
+            rate.dispatchEvent(new MouseEvent('mouseleave', { bubbles: true }));
+            rate.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }));
+        }
+    }
+
+    if (CONFIG.AUTO_MAX_QUALITY) {
+        let timer = null;
+        const scheduleMaxQuality = () => {
+            clearInterval(timer);
+            let tries = 0;
+            timer = setInterval(() => {
+                if (trySelectMaxQuality() || ++tries >= 40) {
+                    clearInterval(timer);
+                    timer = null;
+                }
+            }, 500);
+        };
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', scheduleMaxQuality, { once: true });
+        } else {
+            scheduleMaxQuality();
+        }
+
+        // 兼容站内 SPA 切房（仅路径变化时重跑）
+        let lastPath = location.pathname;
+        const onRouteChange = () => {
+            if (location.pathname !== lastPath) {
+                lastPath = location.pathname;
+                scheduleMaxQuality();
+            }
+        };
+        const rawPushState = history.pushState;
+        history.pushState = function () {
+            const res = rawPushState.apply(this, arguments);
+            onRouteChange();
+            return res;
+        };
+        window.addEventListener('popstate', onRouteChange);
     }
 })();
