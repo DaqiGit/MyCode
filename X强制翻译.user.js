@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         X 强制翻译
 // @namespace    https://github.com/zky/MyCode
-// @version      1.1.0
+// @version      1.1.1
 // @description  时间线上的外文帖子不用点进去，滚到就自动翻译。默认用 X 自带的 Grok 翻译，也可以填自己的 key（OpenAI 兼容接口）
 // @match        https://x.com/*
 // @match        https://twitter.com/*
@@ -363,6 +363,14 @@
 
   // 只翻译在屏幕上停留了一会儿的帖子
   const timers = new WeakMap();
+  const observed = new WeakSet(); // 观察过的帖子（只观察一次）
+  const watching = new Set();     // 正在观察、还没处理的帖子，用来清理被 X 移出页面的
+  function unwatch(article) {
+    io.unobserve(article);
+    watching.delete(article);
+    const t = timers.get(article);
+    if (t) { clearTimeout(t); timers.delete(article); }
+  }
   const io = new IntersectionObserver((entries) => {
     for (const entry of entries) {
       const article = entry.target;
@@ -370,7 +378,7 @@
         if (timers.has(article)) continue;
         timers.set(article, setTimeout(() => {
           timers.delete(article);
-          io.unobserve(article);
+          unwatch(article);
           processArticle(article);
         }, VISIBLE_DELAY_MS));
       } else if (timers.has(article)) {
@@ -380,21 +388,38 @@
     }
   }, { rootMargin: '150px 0px' });
 
-  const observed = new WeakSet();
   function scan() {
+    // X 的时间线是虚拟列表，划走的帖子会被移出页面；不解除观察的话它们会一直留在内存里，
+    // IntersectionObserver 每帧还要算一遍
+    for (const article of watching) {
+      if (!article.isConnected) unwatch(article);
+    }
     for (const article of document.querySelectorAll('article[data-testid="tweet"]')) {
       if (observed.has(article) || article.dataset.xftDone) continue;
       observed.add(article);
+      watching.add(article);
       io.observe(article);
     }
   }
 
-  let scanQueued = false;
-  new MutationObserver(() => {
-    if (scanQueued) return;
-    scanQueued = true;
-    requestAnimationFrame(() => { scanQueued = false; scan(); });
-  }).observe(document.documentElement, { childList: true, subtree: true });
+  // X 的 DOM 变动非常频繁（视频计时、时间戳、悬浮卡片……），不能每次变动都全页扫描：
+  // 只在有新元素插入时才扫，而且最多每 SCAN_INTERVAL_MS 扫一次，标签页在后台时不扫
+  const SCAN_INTERVAL_MS = 300;
+  let scanTimer = 0;
+  function queueScan() {
+    if (scanTimer || document.hidden) return;
+    scanTimer = setTimeout(() => { scanTimer = 0; scan(); }, SCAN_INTERVAL_MS);
+  }
+  new MutationObserver((records) => {
+    if (scanTimer || document.hidden) return;
+    for (const r of records) {
+      for (const n of r.addedNodes) {
+        // 文字节点替换（计时器、自己改标签文字）和自己插入的译文框都不触发扫描
+        if (n.nodeType === 1 && !n.classList.contains('xft-box')) { queueScan(); return; }
+      }
+    }
+  }).observe(document.body || document.documentElement, { childList: true, subtree: true });
+  document.addEventListener('visibilitychange', queueScan);
   scan();
 
   // ---------- 设置面板 ----------
